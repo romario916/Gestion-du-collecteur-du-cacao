@@ -1,5 +1,6 @@
 
 import { useState } from "react";
+
 import {
   Bell,
   Menu,
@@ -8,7 +9,9 @@ import {
   UserRound,
   LogOut,
   Leaf,
+  CircleUserRound,
 } from "lucide-react";
+
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { useAuth } from "../../context/AuthContext";
@@ -20,6 +23,7 @@ interface HeaderProps {
 
 const pageTitles: Record<string, string> = {
   "/": "Dashboard",
+  "/profile": "Mon profil",
   "/producers": "Producteurs",
   "/purchases": "Achats",
   "/batches": "Lots de cacao",
@@ -32,13 +36,17 @@ const pageTitles: Record<string, string> = {
   "/reports": "Rapports",
   "/users": "Utilisateurs",
   "/settings": "Paramètres",
-  "/profile": "Mon profil",
 };
 
 export default function Header({ onMenuClick }: HeaderProps) {
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
+
+  const {
+    user,
+    logout,
+    profilePhoto,
+  } = useAuth();
 
   const [showNotifications, setShowNotifications] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
@@ -46,9 +54,23 @@ export default function Header({ onMenuClick }: HeaderProps) {
   const pageTitle =
     pageTitles[location.pathname] ?? "Cacao Sambirano";
 
+  const userInitials =
+    user?.nom
+      ?.trim()
+      .split(/\s+/)
+      .map((part) => part[0])
+      .join("")
+      .slice(0, 2)
+      .toUpperCase() || null;
+
   function handleLogout() {
     logout();
     navigate("/login", { replace: true });
+  }
+
+  function handleOpenProfile() {
+    setShowProfile(false);
+    navigate("/profile");
   }
 
   return (
@@ -155,8 +177,18 @@ export default function Header({ onMenuClick }: HeaderProps) {
               showProfile ? "bg-brand-50" : "hover:bg-gray-50"
             }`}
           >
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-900 text-white shadow-sm">
-              <UserRound size={19} strokeWidth={2} />
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-brand-900 text-white shadow-sm">
+              {profilePhoto ? (
+                <img
+                  src={profilePhoto}
+                  alt="Photo de profil"
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <span className="text-xs font-bold">
+                  {userInitials || <UserRound size={19} />}
+                </span>
+              )}
             </div>
 
             <div className="hidden max-w-32 text-left sm:block">
@@ -178,11 +210,21 @@ export default function Header({ onMenuClick }: HeaderProps) {
           </button>
 
           {showProfile && (
-            <div className="absolute right-0 top-14 z-50 w-60 rounded-2xl border border-gray-100 bg-white p-2 shadow-xl shadow-gray-200/50">
+            <div className="absolute right-0 top-14 z-50 w-64 rounded-2xl border border-gray-100 bg-white p-2 shadow-xl shadow-gray-200/50">
               <div className="rounded-xl bg-gray-50 p-3">
                 <div className="flex items-center gap-2">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-900 text-white">
-                    <UserRound size={17} />
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-brand-900 text-white">
+                    {profilePhoto ? (
+                      <img
+                        src={profilePhoto}
+                        alt="Photo de profil"
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <span className="text-xs font-bold">
+                        {userInitials || <CircleUserRound size={18} />}
+                      </span>
+                    )}
                   </div>
 
                   <div className="min-w-0">
@@ -203,8 +245,17 @@ export default function Header({ onMenuClick }: HeaderProps) {
 
               <button
                 type="button"
+                onClick={handleOpenProfile}
+                className="mt-2 flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50"
+              >
+                <UserRound size={17} />
+                Mon profil
+              </button>
+
+              <button
+                type="button"
                 onClick={handleLogout}
-                className="mt-2 flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-red-600 transition-colors hover:bg-red-50"
+                className="mt-1 flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-red-600 transition-colors hover:bg-red-50"
               >
                 <LogOut size={17} />
                 Déconnexion

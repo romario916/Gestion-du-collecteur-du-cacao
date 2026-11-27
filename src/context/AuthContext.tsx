@@ -15,13 +15,22 @@ import {
   authenticate,
 } from "../features/auth/auth.service";
 
+import {
+  getProfilePhoto,
+  saveProfilePhoto,
+  deleteProfilePhoto,
+} from "../features/auth/profilePhoto.service";
+
 const STORAGE_KEY = "cacao-sambirano-session";
 
 interface AuthContextValue {
   user: AuthUser | null;
   isAuthenticated: boolean;
+  profilePhoto: string | null;
   login: (credentials: LoginCredentials) => Promise<boolean>;
   logout: () => void;
+  updateProfilePhoto: (photo: string) => void;
+  removeProfilePhoto: () => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -44,6 +53,10 @@ export function AuthProvider({
 }) {
   const [user, setUser] = useState<AuthUser | null>(getStoredUser);
 
+  const [profilePhoto, setProfilePhoto] = useState<string | null>(
+    () => (user ? getProfilePhoto(user.id) : null),
+  );
+
   async function login(
     credentials: LoginCredentials,
   ): Promise<boolean> {
@@ -59,6 +72,7 @@ export function AuthProvider({
     );
 
     setUser(authenticatedUser);
+    setProfilePhoto(getProfilePhoto(authenticatedUser.id));
 
     return true;
   }
@@ -66,6 +80,23 @@ export function AuthProvider({
   function logout(): void {
     localStorage.removeItem(STORAGE_KEY);
     setUser(null);
+    setProfilePhoto(null);
+  }
+
+  function updateProfilePhoto(photo: string): void {
+    if (!user) {
+      throw new Error("Utilisateur non connecté.");
+    }
+
+    saveProfilePhoto(user.id, photo);
+    setProfilePhoto(photo);
+  }
+
+  function removeUserProfilePhoto(): void {
+    if (!user) return;
+
+    deleteProfilePhoto(user.id);
+    setProfilePhoto(null);
   }
 
   return (
@@ -73,8 +104,11 @@ export function AuthProvider({
       value={{
         user,
         isAuthenticated: user !== null,
+        profilePhoto,
         login,
         logout,
+        updateProfilePhoto,
+        removeProfilePhoto: removeUserProfilePhoto,
       }}
     >
       {children}
